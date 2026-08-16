@@ -1,0 +1,43 @@
+# Render "Blueprint" spec - https://render.com/docs/blueprint-spec
+#
+# In the Render dashboard: New > Blueprint > connect this repo > Render
+# reads this file automatically. It provisions a free Postgres database
+# and a web service wired to it via DATABASE_URL.
+#
+# A few env vars are marked `sync: false` - Render will prompt you to
+# fill these in by hand in the dashboard rather than storing them in this
+# file (never commit real secrets to git).
+
+services:
+  - type: web
+    name: stripe-ops-console-api
+    env: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: DATABASE_URL
+        fromDatabase:
+          name: stripe-ops-console-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRE_MINUTES
+        value: "1440"
+      - key: STRIPE_API_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: ANTHROPIC_MODEL
+        value: claude-sonnet-4-5
+      - key: CORS_ORIGINS
+        sync: false # set to your deployed Vercel URL, e.g. https://stripe-ops-console.vercel.app
+
+databases:
+  - name: stripe-ops-console-db
+    plan: free
